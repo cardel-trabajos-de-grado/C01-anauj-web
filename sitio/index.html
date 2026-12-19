@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ANAUJ</title>
+<meta name="description" content="Generador de aplicaciones web en Racket a partir de un esquema SQL. Trabajo de grado de Héctor Mauricio Cabrera.">
+<link rel="icon" href="icono.svg">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<header><div class="ancho">
+  <h1>ANAUJ</h1>
+  <p class="bajada">Lee el esquema de una base de datos y genera el código de una aplicación web prototipo en Racket.</p>
+  <p class="credito">Trabajo de grado de <strong>Héctor Mauricio Cabrera Murillo Mejía</strong>, Universidad del Valle, sede Tuluá, 2016. Dirigido por Carlos Andrés Delgado Saavedra, con la codirección de Víctor Andrés Bucheli Guerrero.</p>
+</div></header>
+<main class="ancho">
+<nav class="fila" aria-label="Pasos"><button type="button" data-vista="esquema">1. Esquema</button><button type="button" data-vista="configurar">2. Configurar</button><button type="button" data-vista="generado">3. Código</button><button type="button" data-vista="prototipo">4. Prototipo</button></nav>
+  <section id="esquema" aria-label="Esquema"><p class="fila"><label>Ejemplo <select id="ejemplo"></select></label></p><div class="dos"><div><label for="sql">Esquema en SQL de PostgreSQL</label><textarea id="sql" rows="22" spellcheck="false"></textarea><p><button type="button" id="leer" class="principal">Leer el esquema</button></p></div><div><p id="lectura" role="status"></p><div id="tablas"></div></div></div></section>
+  <section id="configurar" aria-label="Configurar" hidden><p class="fila"><label>Tabla <select id="c-tabla"></select></label></p><p id="c-aviso" role="status"></p><div class="dos"><div><h2>Instrucciones</h2><ul id="instrucciones"></ul></div>
+    <form id="nueva" class="caja"><h2>Agregar una instrucción</h2><p><label>Tipo <select id="c-tipo"><option>SELECT</option><option>INSERT</option><option>UPDATE</option><option>DELETE</option></select></label></p><p><label>Nombre <input id="c-nombre" autocomplete="off" required></label></p>
+      <fieldset id="c-campos"><legend>Campos</legend><div id="campos" class="fila"></div></fieldset><fieldset id="c-donde"><legend>Condiciones</legend><div id="condiciones"></div><button type="button" id="mas-cond">Agregar condición</button></fieldset><button class="principal">Agregar</button></form></div></section>
+  <section id="generado" aria-label="Código" hidden><p class="fila"><label>Archivo <select id="archivo"></select></label><button type="button" id="bajar">Descargar este archivo</button><button type="button" id="bajar-sql">Descargar el esquema</button></p><pre id="codigo" class="caja" tabindex="0" aria-label="Código generado"></pre><h2>Para ejecutarlo</h2><p>Se necesitan Racket y PostgreSQL. Con los tres archivos y el esquema en la misma carpeta:</p><pre id="orden" class="caja"></pre><p>La aplicación queda en el puerto 8900 de su equipo.</p></section>
+  <section id="prototipo" aria-label="Prototipo" hidden><p class="fila"><label>Tabla <select id="p-tabla"></select></label><button type="button" id="reiniciar">Volver a los datos del esquema</button></p><p id="p-aviso" role="status"></p><div id="respuesta"></div><div id="consultas"></div><div id="formularios"></div></section>
+</main>
+<footer><div class="ancho">
+  <p>El prototipo de esta página guarda los datos en memoria y los olvida al cerrarla. Los datos de los ejemplos son inventados.</p>
+  <p><a href="https://github.com/cardel-trabajos-de-grado/C01-anauj">Herramienta original</a> · <a href="https://github.com/cardel-trabajos-de-grado/C01-anauj-web">Código de esta página</a> · <a href="https://cardel.github.io/proyectos.html">Otros trabajos dirigidos</a></p>
+</div></footer>
+<script type="module" src="app.js"></script>
+</body>
+</html>

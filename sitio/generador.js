@@ -46,9 +46,13 @@ ${todas.map(({ t, i, args }) => { const c = (a) => t.campos.find((x) => x.nombre
 (require racket/list db)
 (provide pagina tabla formulario)
 
+;; Mes y día con dos cifras.
+(define (dos n) (if (< n 10) (format "0~a" n) (number->string n)))
+
 (define (celda dato)
   (cond [(sql-date? dato)
-         (format "~a-~a-~a" (sql-date-year dato) (sql-date-month dato) (sql-date-day dato))]
+         (format "~a-~a-~a" (sql-date-year dato) (dos (sql-date-month dato)) (dos (sql-date-day dato)))]
+        [(sql-null? dato) ""]
         [(string? dato) dato]
         [(and (real? dato) (inexact? dato))
          (number->string (/ (round (* dato 1000.0)) 1000.0))]

@@ -11,16 +11,16 @@ function convertir(campo, v) {
 export function crearBase(e) {
   const tabla = (n) => e.tablas.find((t) => t.nombre === n), filas = Object.fromEntries(e.tablas.map((t) => [t.nombre, []])), serie = {};
   const igual = (a, b, ca, cb = ca) => ca.every((c, i) => a[c] === b[cb[i]]);
-  const referida = (t, f) => t.foraneas.every((k) => filas[k.tabla].some((d) => igual(f, d, k.campos, k.destino)));
+  const referida = (t, f) => t.foraneas.every((k) => k.campos.some((c) => f[c] == null) || (k.tabla === t.nombre && igual(f, f, k.campos, k.destino)) || filas[k.tabla].some((d) => igual(f, d, k.campos, k.destino)));
   const hijos = (n) => e.tablas.flatMap((t) => t.foraneas.filter((k) => k.tabla === n).map((k) => [t, k]));
   function insertar(n, valores) {
-    const t = tabla(n), f = {}; for (const c of t.campos) { if (c.serial && valores[c.nombre] == null) { serie[n + c.nombre] = (serie[n + c.nombre] ?? 0) + 1; f[c.nombre] = serie[n + c.nombre]; } else { f[c.nombre] = convertir(c, valores[c.nombre]); if (c.serial) serie[n + c.nombre] = Math.max(serie[n + c.nombre] ?? 0, f[c.nombre]); } }
+    const t = tabla(n), f = {}; for (const c of t.campos) { if (c.serial && valores[c.nombre] == null) { serie[n + c.nombre] = (serie[n + c.nombre] ?? 0) + 1; f[c.nombre] = serie[n + c.nombre]; } else if (c.nulo && valores[c.nombre] == null) f[c.nombre] = null; else { f[c.nombre] = convertir(c, valores[c.nombre]); if (c.serial) serie[n + c.nombre] = Math.max(serie[n + c.nombre] ?? 0, f[c.nombre]); } }
     if (t.llave.length && filas[n].some((x) => igual(x, f, t.llave))) return { ok: false, mensaje: MENSAJES.repetido };
     if (!referida(t, f)) return { ok: false, mensaje: `${MENSAJES.mal} Falta el registro al que hace referencia.` }; filas[n].push(f); return { ok: true, mensaje: MENSAJES.bien };
   }
   const comparar = { "=": (a, b) => a === b, "<>": (a, b) => a !== b, "<": (a, b) => a < b, ">": (a, b) => a > b, "<=": (a, b) => a <= b, ">=": (a, b) => a >= b };
   /** AND se evalúa antes que OR, como en SQL. */
-  const cumple = (f, donde, v) => { if (!donde.length) return true; const g = [[]]; donde.forEach((d, i) => { if (i && d.union === "or") g.push([]); g.at(-1).push(comparar[d.operador](f[d.campo], v[i])); }); return g.some((x) => x.every(Boolean)); };
+  const cumple = (f, donde, v) => { if (!donde.length) return true; const g = [[]]; donde.forEach((d, i) => { if (i && d.union === "or") g.push([]); g.at(-1).push(f[d.campo] != null && comparar[d.operador](f[d.campo], v[i])); }); return g.some((x) => x.every(Boolean)); };
   function ejecutar(n, i, valores = []) {
     const t = tabla(n), campo = (c) => t.campos.find((x) => x.nombre === c), p = parametros(i); let v;
     try {

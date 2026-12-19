@@ -1,6 +1,6 @@
 /** Lee CREATE TABLE e INSERT de PostgreSQL. Los errores salen como Error con el motivo. */
 const ID = /^[a-z_][a-z0-9_]*$/;
-function sinComentarios(t) { let s = "", c = false; for (let i = 0; i < t.length; i++) { if (t[i] === "'") c = !c; if (!c && t.startsWith("--", i)) { while (i < t.length && t[i] !== "\n") i++; s += "\n"; continue; } s += t[i]; } return s; }
+function sinComentarios(t) { let s = "", c = false; for (let i = 0; i < t.length; i++) { if (t[i] === "'") c = !c; if (!c && t.startsWith("/*", i)) { const fin = t.indexOf("*/", i + 2); i = fin < 0 ? t.length : fin + 1; s += " "; continue; } if (!c && t.startsWith("--", i)) { while (i < t.length && t[i] !== "\n") i++; s += "\n"; continue; } s += t[i]; } return s; }
 /** Parte por un separador fuera de paréntesis y de comillas. */
 export function partir(t, sep) { const l = []; let n = 0, c = false, a = ""; for (const x of t) { if (x === "'") c = !c; if (!c && x === "(") n++; if (!c && x === ")") n--; if (x === sep && !c && !n) { l.push(a.trim()); a = ""; } else a += x; } if (a.trim()) l.push(a.trim()); return l; }
 const tabla = (n) => n.toLowerCase().split(".").at(-1), lista = (t) => t.split(",").map((x) => x.trim().toLowerCase());
@@ -22,18 +22,19 @@ export function leerEsquema(sql) {
 function leerTabla(nombre, cuerpo, e) {
   const t = { nombre: tabla(nombre), campos: [], llave: [], foraneas: [] };
   if (!ID.test(t.nombre)) throw new Error(`El nombre de tabla ${nombre} no es válido.`); if (e.tablas.some((x) => x.nombre === t.nombre)) throw new Error(`La tabla ${t.nombre} aparece dos veces.`);
-  for (const p of partir(cuerpo, ",")) {
-    let m;
+  for (const parte of partir(cuerpo, ",")) {
+    let m; const p = parte.replace(/^constraint\s+[a-z_]\w*\s+/i, "");
     if ((m = p.match(/^primary\s+key\s*\(([^)]*)\)/i))) { t.llave = lista(m[1]); continue; }
     if ((m = p.match(/^foreign\s+key\s*\(([^)]*)\)\s*references\s+([\w.]+)\s*(?:\(([^)]*)\))?/i))) { t.foraneas.push({ campos: lista(m[1]), tabla: tabla(m[2]), destino: m[3] ? lista(m[3]) : [] }); continue; }
-    if (/^(check|unique|constraint)\b/i.test(p)) continue;
+    if (/^(check|unique)\b/i.test(p)) continue;
     m = p.match(/^([a-z_]\w*)\s+(character\s+varying|double\s+precision|[a-z]+)\s*(?:\(\s*(\d+)[^)]*\))?\s*([\s\S]*)$/i); if (!m) throw new Error(`No se entiende este campo de ${t.nombre}: ${p.slice(0, 50)}`);
     const campo = { nombre: m[1].toLowerCase(), tipo: m[2].toLowerCase().replace(/\s+/g, " "), largo: m[3] ? +m[3] : null }; campo.clase = clase(campo.tipo); campo.serial = /serial/.test(campo.tipo);
     if (t.campos.some((c) => c.nombre === campo.nombre)) throw new Error(`El campo ${campo.nombre} aparece dos veces en ${t.nombre}.`);
-    t.campos.push(campo); const resto = m[4]; if (/primary\s+key/i.test(resto)) t.llave = [campo.nombre];
+    t.campos.push(campo); const resto = m[4]; campo.nulo = !campo.serial && !/not\s+null/i.test(resto); if (/primary\s+key/i.test(resto)) t.llave = [campo.nombre];
     const r = resto.match(/references\s+([\w.]+)\s*(?:\(([^)]*)\))?/i); if (r) t.foraneas.push({ campos: [campo.nombre], tabla: tabla(r[1]), destino: r[2] ? lista(r[2]) : [] });
   }
   if (!t.campos.length) throw new Error(`La tabla ${t.nombre} no tiene campos.`);
+  for (const c of t.campos) if (t.llave.includes(c.nombre)) c.nulo = false;
   for (const c of [...t.llave, ...t.foraneas.flatMap((f) => f.campos)]) if (!t.campos.some((x) => x.nombre === c)) throw new Error(`La tabla ${t.nombre} usa el campo ${c}, que no existe.`);
   return t;
 }
@@ -56,5 +57,5 @@ export function configuracionInicial(e) {
 export const parametros = (i) => [...(i.tipo === "SELECT" ? [] : i.campos.map((campo) => ({ campo, en: "valor" }))), ...i.donde.map((d, n) => ({ campo: d.campo, en: "condicion", n }))];
 export function sql(e, t, i) {
   const n = i.tipo === "SELECT" || i.tipo === "DELETE" ? 0 : i.campos.length, q = `${e.nombre}.${t.nombre}`, w = i.donde.length ? " WHERE " + i.donde.map((d, k) => `${k ? ` ${d.union.toUpperCase()} ` : ""}${d.campo} ${d.operador} $${n + k + 1}`).join("") : "";
-  return { SELECT: `SELECT ${i.campos.join(", ")} FROM ${q}${w}`, INSERT: `INSERT INTO ${q} (${i.campos.join(", ")}) VALUES (${i.campos.map((_, k) => `$${k + 1}`).join(", ")})`, UPDATE: `UPDATE ${q} SET ${i.campos.map((c, k) => `${c} = $${k + 1}`).join(", ")}${w}`, DELETE: `DELETE FROM ${q}${w}` }[i.tipo];
+  return { SELECT: `SELECT ${i.campos.join(", ")} FROM ${q}${w}`, INSERT: !i.campos.length ? `INSERT INTO ${q} DEFAULT VALUES` : `INSERT INTO ${q} (${i.campos.join(", ")}) VALUES (${i.campos.map((_, k) => `$${k + 1}`).join(", ")})`, UPDATE: `UPDATE ${q} SET ${i.campos.map((c, k) => `${c} = $${k + 1}`).join(", ")}${w}`, DELETE: `DELETE FROM ${q}${w}` }[i.tipo];
 }

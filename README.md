@@ -32,6 +32,7 @@ En la encuesta del trabajo, con 21 personas, la satisfacción promedio fue de 75
 - **Clave de la base.** Se toma de la variable `PGPASSWORD` y no queda escrita en el código.
 - **Datos.** Los registros de los ejemplos son inventados.
 - **Borrar y actualizar.** Piden al menos una condición.
+- **Restricciones.** El prototipo aplica las llaves, los campos obligatorios y el largo de los textos. `CHECK`, `UNIQUE`, la precisión de los decimales y `ON DELETE` solo actúan en PostgreSQL.
 
 ## Cómo ejecutarla
 

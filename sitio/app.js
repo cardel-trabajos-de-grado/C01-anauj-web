@@ -44,7 +44,7 @@ const verCodigo = () => { $("codigo").textContent = archivos[$("archivo").value]
 function bajar(nombre, texto) { const a = crear("a", { href: URL.createObjectURL(new Blob([texto], { type: "text/plain" })), download: nombre }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); }
 $("bajar").onclick = () => bajar($("archivo").value, archivos[$("archivo").value]); $("bajar-sql").onclick = () => bajar("esquema.sql", $("sql").value);
 
-function tabla(columnas, filas) { return crear("div", { className: "desliza" }, crear("table", {}, crear("thead", {}, crear("tr", {}, ...columnas.map((c) => crear("th", {}, c)))), crear("tbody", {}, ...filas.map((f) => crear("tr", {}, ...f.map((x) => crear("td", {}, String(x)))))))); }
+function tabla(columnas, filas) { return crear("div", { className: "desliza" }, crear("table", {}, crear("thead", {}, crear("tr", {}, ...columnas.map((c) => crear("th", {}, c)))), crear("tbody", {}, ...filas.map((f) => crear("tr", {}, ...f.map((x) => crear("td", {}, String(x ?? "")))))))); }
 function prototipo() {
   const t = tablaDe("p-tabla"), lista = conf[t.nombre], libres = lista.filter((i) => i.tipo === "SELECT" && !parametros(i).length);
   $("consultas").replaceChildren(...libres.map((i) => { const r = base.ejecutar(t.nombre, i); return crear("div", {}, crear("h3", {}, i.nombre), r.filas.length ? tabla(r.columnas, r.filas) : crear("p", {}, r.mensaje)); }));
